@@ -1,0 +1,32 @@
+name: Package Full Modified Android Source # source archive
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/source-zip.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout modified source
+        uses: actions/checkout@v4
+      - name: Create full source ZIP
+        run: |
+          zip -qr adon-modified-source.zip . \
+            -x ".git/*" \
+            -x "*/build/*" \
+            -x ".gradle/*"
+      - name: Upload full source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: adon-modified-source-zip
+          path: adon-modified-source.zip
+          if-no-files-found: error
+          retention-days: 14
