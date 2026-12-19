@@ -1,0 +1,3 @@
+Trigger Android APK build after fixing the GitHub Actions SDK setup.
+Rebuild after fixing Android locale configuration.
+Rebuild after fixing tools namespace in AndroidManifest.xml.

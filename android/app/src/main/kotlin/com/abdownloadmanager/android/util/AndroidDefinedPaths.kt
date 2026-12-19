@@ -1,0 +1,13 @@
+package com.abdownloadmanager.android.util
+
+import com.abdownloadmanager.shared.util.DefinedPaths
+import okio.Path
+
+class AndroidDefinedPaths(
+    dataDir: Path,
+) : DefinedPaths(
+    dataDir = dataDir
+) {
+    val onboardingFile = pagesStateDir.resolve("onboarding.json")
+    val homePageFile = pagesStateDir.resolve("home.json")
+}
