@@ -1,5 +1,9 @@
 <resources>
     <style name="Theme.ABDownloadManager" parent="android:Theme.Material.NoActionBar">
+        <!-- Keep the launch window transparent so Android does not show the default white
+             window background while the Compose home screen is being created. -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
