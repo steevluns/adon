@@ -925,7 +925,16 @@ class BrowserPresenter @Inject constructor(
             } else if (currentTab?.tabType == TabModel.Type.EPHEMERAL) {
                 onTabClose(state.value.tabs.indexOfCurrentTab())
             } else {
-                navigator.backgroundBrowser()
+                // When the current page has no WebView history, return to the
+                // previously opened tab instead of leaving the browser.
+                val tabs = state.value.tabs
+                val currentIndex = tabs.indexOfCurrentTab()
+                val previousTab = when {
+                    currentIndex > 0 -> tabs[currentIndex - 1]
+                    tabs.size > 1 -> tabs[1]
+                    else -> null
+                }
+                previousTab?.id?.let { selectTab(model.selectTab(it)) }
             }
         }
     }
