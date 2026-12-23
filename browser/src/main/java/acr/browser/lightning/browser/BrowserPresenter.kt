@@ -41,6 +41,7 @@ import acr.browser.lightning.resources.NumberFormatter
 import acr.browser.lightning.resources.ResourceProvider
 import acr.browser.lightning.search.SearchEngineProvider
 import acr.browser.lightning.search.SearchEngineChoice
+import acr.browser.lightning.search.engine.VideoSearch
 import acr.browser.lightning.search.engine.search
 import acr.browser.lightning.ssl.SslState
 import acr.browser.lightning.theme.ThemeProvider
@@ -1009,15 +1010,21 @@ class BrowserPresenter @Inject constructor(
             return
         }
         currentTab?.stopLoading()
-        val url = searchEngineProvider.provideSearchEngine().search(query)
+        val selectedEngine = searchEngineProvider.provideSearchEngine()
+        if (selectedEngine is VideoSearch) {
+            val html = selectedEngine.searchAll(query)
+            val encoded = android.util.Base64.encodeToString(html.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+            state.updateSelf { copy(displayUrl = "Video results: " + query) }
+            currentTab?.loadUrl("data:text/html;charset=utf-8;base64," + encoded)
+            return
+        }
+        val url = selectedEngine.search(query)
         val displayContent = searchBoxModel.getDisplayContent(
             url = url,
             title = currentTab?.title,
             isLoading = (currentTab?.loadingProgress ?: 0) < 100
         )
-        state.updateSelf {
-            copy(displayUrl = displayContent)
-        }
+        state.updateSelf { copy(displayUrl = displayContent) }
         currentTab?.loadUrl(url)
     }
 
