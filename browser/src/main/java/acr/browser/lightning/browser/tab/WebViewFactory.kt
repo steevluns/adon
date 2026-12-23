@@ -67,6 +67,11 @@ class WebViewFactory @Inject constructor(
     @SuppressLint("SetJavaScriptEnabled")
     fun createWebView(tabSettings: TabSettings): WebView = WebView(activity).apply {
         tag = CompositeTouchListener().also(::setOnTouchListener)
+
+        // Consume WebView's native long-click action to prevent image dragging.
+        // The custom GestureDetector still receives touch events through CompositeTouchListener.
+        setOnLongClickListener { true }
+
         isFocusableInTouchMode = true
         isFocusable = true
         setBackgroundColor(Color.WHITE)
