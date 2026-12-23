@@ -7,6 +7,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.jsoup.Jsoup
 import java.net.URLEncoder
+import java.net.URLDecoder
 
 class VideoSearch : BaseSearchEngine("file:///android_asset/lightning.png", "https://www.google.com/search?tbm=vid&q=", R.string.search_engine_video) {
     private data class Engine(val name: String, val url: (String) -> String)
@@ -37,15 +38,19 @@ class VideoSearch : BaseSearchEngine("file:///android_asset/lightning.png", "htt
             .userAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")
             .timeout(14000).maxBodySize(3000000).get()
         val selector = when (engine.name) {
-            "YouTube" -> "a#video-title, a[href*=/watch?v=]"
+            "YouTube" -> "a#video-title, a[href*='/watch?v=']"
             "Google Videos" -> "a:has(h3), a:has(img)"
-            "Bing Videos" -> "a[href*=/videos/watch], a:has(img)"
+            "Bing Videos" -> "a[href*='/videos/watch'], a:has(img)"
             else -> "a:has(img), a[href*=/video/], a[href*=/watch]"
         }
         val result = LinkedHashMap<String, Item>()
         for (a in doc.select(selector)) {
             var link = a.absUrl("href").ifBlank { a.attr("href") }
             if (link.startsWith("//")) link = "https:" + link
+            if (link.contains("google.com/url?")) {
+                val target = link.substringAfter("?", "").split("&").firstOrNull { it.startsWith("q=") || it.startsWith("url=") }?.substringAfter("=")
+                if (target != null) link = runCatching { URLDecoder.decode(target, "UTF-8") }.getOrDefault(link)
+            }
             if (!link.startsWith("http")) continue
             val lower = link.lowercase()
             if (lower.contains("search?") || lower.contains("/results?") ||
