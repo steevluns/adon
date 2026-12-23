@@ -168,8 +168,8 @@ img,.thumb{width:132px;height:82px;object-fit:cover;border-radius:8px;background
 .item div{display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0}
 b{font-size:14px;line-height:1.5}small{color:#8ebcff}.empty{line-height:1.8;color:#c5ccd6}
 </style>
-<header><h3>نتائج الفيديو (${'$'}{items.size})</h3><div class="q">${'$'}{escape(query)}</div>
-<div class="sources">${'$'}{sourceStatuses}</div></header>
-<main>${'$'}{cards}${'$'}{emptyMessage}</main></html>"""
+<header><h3>نتائج الفيديو (${items.size})</h3><div class="q">${escape(query)}</div>
+<div class="sources">${sourceStatuses}</div></header>
+<main>${cards}${emptyMessage}</main></html>"""
     }
 }
