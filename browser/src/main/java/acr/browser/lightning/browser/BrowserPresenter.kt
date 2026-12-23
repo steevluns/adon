@@ -1600,16 +1600,27 @@ class BrowserPresenter @Inject constructor(
             }
 
             BrowserContract.ImageLongPressEvent.DOWNLOAD -> {
-                navigator.download(
-                    PendingDownload(
-                        url = longPress.hitUrl.orEmpty(),
-                        userAgent = null,
-                        contentDisposition = null,
-                        mimeType = null,
-                        contentLength = 0
+                // Some pages (including image-generation sites) expose the image URL as
+                // the long-press target rather than the direct hit URL. Never open the
+                // add-download screen with an empty link.
+                val downloadUrl = longPress.hitUrl
+                    ?.takeIf { it.isNotBlank() }
+                    ?: longPress.targetUrl?.takeIf { it.isNotBlank() }
+
+                if (downloadUrl != null) {
+                    navigator.download(
+                        PendingDownload(
+                            url = downloadUrl,
+                            userAgent = null,
+                            contentDisposition = null,
+                            mimeType = null,
+                            contentLength = 0
+                        )
                     )
-                )
-                showSnackbar(resourceProvider.stringResource(R.string.download_pending))
+                    showSnackbar(resourceProvider.stringResource(R.string.download_pending))
+                } else {
+                    showSnackbar("تعذر الحصول على رابط الصورة")
+                }
             }
         }
     }
