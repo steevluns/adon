@@ -41,7 +41,7 @@ class VideoSearch : BaseSearchEngine("file:///android_asset/lightning.png", "htt
             "YouTube" -> "a#video-title, a[href*='/watch?v=']"
             "Google Videos" -> "a:has(h3), a:has(img)"
             "Bing Videos" -> "a[href*='/videos/watch'], a:has(img)"
-            else -> "a:has(img), a[href*=/video/], a[href*=/watch]"
+            else -> "a:has(img), a[href*='/video/'], a[href*='/watch']"
         }
         val result = LinkedHashMap<String, Item>()
         for (a in doc.select(selector)) {
