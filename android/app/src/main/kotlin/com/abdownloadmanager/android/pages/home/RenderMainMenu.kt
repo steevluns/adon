@@ -1,6 +1,7 @@
 package com.abdownloadmanager.android.pages.home
 
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.abdownloadmanager.android.ui.menu.RenderMenuInSinglePage
+import com.abdownloadmanager.shared.util.ui.myColors
 import com.abdownloadmanager.shared.ui.widget.rememberMyComponentRectPositionProvider
 
 @Composable
@@ -48,6 +50,7 @@ fun RenderMainMenu(component: HomeComponent) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(myColors.surface)
                         .clickable {
                             onDismissRequest()
                             context.startActivity(
