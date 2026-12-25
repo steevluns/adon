@@ -68,9 +68,9 @@ class WebViewFactory @Inject constructor(
     fun createWebView(tabSettings: TabSettings): WebView = WebView(activity).apply {
         tag = CompositeTouchListener().also(::setOnTouchListener)
 
-        // Consume WebView's native long-click action to prevent image dragging.
-        // The custom GestureDetector still receives touch events through CompositeTouchListener.
-        setOnLongClickListener { true }
+        // Keep WebView's native long-press handling enabled so text selection,
+        // selection handles, and the platform Copy/Paste/Select all actions work.
+        // Custom link/image long-press detection remains registered through CompositeTouchListener.
 
         isFocusableInTouchMode = true
         isFocusable = true
