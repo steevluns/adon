@@ -68,9 +68,15 @@ class WebViewFactory @Inject constructor(
     fun createWebView(tabSettings: TabSettings): WebView = WebView(activity).apply {
         tag = CompositeTouchListener().also(::setOnTouchListener)
 
-        // Keep WebView's native long-press handling enabled so text selection,
-        // selection handles, and the platform Copy/Paste/Select all actions work.
-        // Custom link/image long-press detection remains registered through CompositeTouchListener.
+        // Keep native long-press handling for text fields and text selection.
+        // Consume the native long-click only for images so WebView cannot start its
+        // built-in image drag/context action; the browser's GestureDetector still
+        // displays the app's image long-press menu.
+        setOnLongClickListener {
+            val hitType = hitTestResult?.type
+            hitType == WebView.HitTestResult.IMAGE_TYPE ||
+                hitType == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+        }
 
         isFocusableInTouchMode = true
         isFocusable = true
