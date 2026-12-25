@@ -63,18 +63,41 @@ private class FilteredActionModeWebView(context: Context) : WebView(context) {
         }
 
     private fun keepEditingActions(menu: Menu) {
-        val hasSelectionActions =
-            menu.findItem(android.R.id.copy) != null ||
-                menu.findItem(android.R.id.selectAll) != null
-        val hasPaste = menu.findItem(android.R.id.paste) != null
+        fun normalizedTitle(item: MenuItem): String =
+            item.title?.toString()?.trim()?.lowercase().orEmpty()
+
+        fun isCopy(item: MenuItem): Boolean =
+            item.itemId == android.R.id.copy ||
+                normalizedTitle(item).let { it == "copy" || it == "نسخ" }
+
+        fun isSelectAll(item: MenuItem): Boolean =
+            item.itemId == android.R.id.selectAll ||
+                normalizedTitle(item).let {
+                    it == "select all" || it == "select_all" ||
+                        it == "تحديد الكل" || it == "تحديد الجميع"
+                }
+
+        fun isPaste(item: MenuItem): Boolean =
+            item.itemId == android.R.id.paste ||
+                normalizedTitle(item).let { it == "paste" || it == "لصق" }
+
+        val hasSelectionActions = (0 until menu.size()).any { index ->
+            val item = menu.getItem(index)
+            isCopy(item) || isSelectAll(item)
+        }
+        val hasPaste = (0 until menu.size()).any { isPaste(menu.getItem(it)) }
+
+        // WebView implementations may use non-framework IDs for their native
+        // editing actions. Match localized titles as well as framework IDs.
+        // If this Android/WebView version exposes an unknown menu format, leave
+        // it intact rather than accidentally hiding the entire action mode.
+        if (!hasSelectionActions && !hasPaste) return
 
         for (index in menu.size() - 1 downTo 0) {
             val item = menu.getItem(index)
             val keep = when {
-                hasSelectionActions -> item.itemId == android.R.id.copy ||
-                    item.itemId == android.R.id.selectAll
-                hasPaste -> item.itemId == android.R.id.paste
-                else -> false
+                hasSelectionActions -> isCopy(item) || isSelectAll(item)
+                else -> isPaste(item)
             }
             if (!keep) menu.removeItem(item.itemId)
         }
