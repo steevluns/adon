@@ -54,10 +54,14 @@ class VideoSearch : BaseSearchEngine(
             .maxBodySize(3000000)
             .get()
 
+        // Search pages use different markup (and often lazy-load thumbnails).
+        // Keep provider-specific selectors, then include common video-card/link patterns.
         val selector = when (engine.name) {
-            "YouTube" -> "a#video-title, a[href*='/watch?v=']"
-            "Google Videos" -> "a:has(h3), a:has(img)"
-            "Bing Videos" -> "a[href*='/videos/watch'], a:has(img)"
+            "YouTube" -> "a#video-title, a#thumbnail[href*='/watch'], ytd-video-renderer a[href*='/watch'], a[href*='/watch?v=']"
+            "Google Videos" -> "a:has(h3), a:has(img), a[href*='youtube.com/watch'], a[href*='youtu.be/']"
+            "Bing Videos" -> "a[href*='/videos/watch'], .mc_vtvc a, .mc_vtvc, a:has(img)"
+            "Yahoo Videos" -> "a:has(img), a[href*='/video/'], a[href*='watch']"
+            "Yandex Videos" -> "a:has(img), a[href*='/video/'], a[href*='watch']"
             else -> "a:has(img), a[href*='/video/'], a[href*='/watch']"
         }
 
@@ -70,23 +74,35 @@ class VideoSearch : BaseSearchEngine(
             if (isSearchOrNavigationLink(lowerLink)) continue
 
             val imageElement = anchor.selectFirst("img")
+                ?: anchor.parent()?.selectFirst("img")
+                ?: anchor.parent()?.parent()?.selectFirst("img")
             val title = anchor.attr("title")
+                .ifBlank { anchor.attr("aria-label") }
                 .ifBlank { anchor.text() }
                 .ifBlank { imageElement?.attr("alt").orEmpty() }
+                .ifBlank { anchor.parent()?.text().orEmpty() }
+                .ifBlank { anchor.parent()?.parent()?.text().orEmpty() }
                 .trim()
+                .replace(Regex("\\s+"), " ")
             if (title.length < 4) continue
 
-            val image = imageElement?.let {
-                it.absUrl("src")
-                    .ifBlank { it.absUrl("data-src") }
-                    .ifBlank { it.absUrl("data-thumb") }
+            val image = imageElement?.let { img ->
+                img.absUrl("src")
+                    .ifBlank { img.absUrl("data-src") }
+                    .ifBlank { img.absUrl("data-lazy-src") }
+                    .ifBlank { img.absUrl("data-thumb") }
+                    .ifBlank { img.absUrl("data-original") }
+                    .ifBlank { img.attr("srcset").substringBefore(" ").let { candidate ->
+                        if (candidate.startsWith("//")) "https:$candidate" else candidate
+                    } }
             }.orEmpty()
 
             val key = canonical(link)
             if (key.isNotBlank()) {
                 results.putIfAbsent(key, Item(title.take(220), link, image, engine.name))
             }
-            if (results.size >= 30) break
+            // Collect a larger set per provider before merging and de-duplicating.
+            if (results.size >= 60) break
         }
         return results.values.toList()
     }
