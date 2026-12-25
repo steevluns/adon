@@ -13,9 +13,10 @@ import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
-import android.os.Build
+import android.content.Context
 import android.view.ActionMode
 import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebSettings
@@ -23,6 +24,61 @@ import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import javax.inject.Inject
+
+/**
+ * Filters WebView's native editing action mode without replacing its text-selection
+ * implementation. This keeps Android's selection handles and editing behavior intact.
+ */
+private class FilteredActionModeWebView(context: Context) : WebView(context) {
+
+    override fun startActionMode(callback: ActionMode.Callback): ActionMode? {
+        return super.startActionMode(filterEditingActions(callback))
+    }
+
+    override fun startActionMode(callback: ActionMode.Callback, type: Int): ActionMode? {
+        return super.startActionMode(filterEditingActions(callback), type)
+    }
+
+    private fun filterEditingActions(original: ActionMode.Callback): ActionMode.Callback =
+        object : ActionMode.Callback {
+            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                val created = original.onCreateActionMode(mode, menu)
+                if (created) keepEditingActions(menu)
+                return created
+            }
+
+            override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+                val prepared = original.onPrepareActionMode(mode, menu)
+                keepEditingActions(menu)
+                return prepared
+            }
+
+            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean =
+                original.onActionItemClicked(mode, item)
+
+            override fun onDestroyActionMode(mode: ActionMode) {
+                original.onDestroyActionMode(mode)
+            }
+        }
+
+    private fun keepEditingActions(menu: Menu) {
+        val hasSelectionActions =
+            menu.findItem(android.R.id.copy) != null ||
+                menu.findItem(android.R.id.selectAll) != null
+        val hasPaste = menu.findItem(android.R.id.paste) != null
+
+        for (index in menu.size() - 1 downTo 0) {
+            val item = menu.getItem(index)
+            val keep = when {
+                hasSelectionActions -> item.itemId == android.R.id.copy ||
+                    item.itemId == android.R.id.selectAll
+                hasPaste -> item.itemId == android.R.id.paste
+                else -> false
+            }
+            if (!keep) menu.removeItem(item.itemId)
+        }
+    }
+}
 
 /**
  * Constructs [WebView] instances configured for the browser based on user's preferences and create
@@ -67,7 +123,7 @@ class WebViewFactory @Inject constructor(
      * Construct a [WebView] based on the user's preferences.
      */
     @SuppressLint("SetJavaScriptEnabled")
-    fun createWebView(tabSettings: TabSettings): WebView = WebView(activity).apply {
+    fun createWebView(tabSettings: TabSettings): WebView = FilteredActionModeWebView(activity).apply {
         tag = CompositeTouchListener().also(::setOnTouchListener)
 
         // Keep native long-press handling for text fields and text selection.
@@ -78,49 +134,6 @@ class WebViewFactory @Inject constructor(
             val hitType = hitTestResult?.type
             hitType == WebView.HitTestResult.IMAGE_TYPE ||
                 hitType == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
-        }
-
-        // Keep only the requested native text-editing actions.
-        // Selection menu: Copy + Select all. Insertion menu: Paste only.
-        // API 23+ exposes separate callbacks for selection and insertion modes.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            setCustomSelectionActionModeCallback(object : ActionMode.Callback {
-                override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = true
-
-                override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-                    for (index in menu.size() - 1 downTo 0) {
-                        val item = menu.getItem(index)
-                        if (item.itemId != android.R.id.copy &&
-                            item.itemId != android.R.id.selectAll
-                        ) {
-                            menu.removeItem(item.itemId)
-                        }
-                    }
-                    return true
-                }
-
-                override fun onActionItemClicked(mode: ActionMode, item: android.view.MenuItem): Boolean = false
-
-                override fun onDestroyActionMode(mode: ActionMode) = Unit
-            })
-
-            setCustomInsertionActionModeCallback(object : ActionMode.Callback {
-                override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = true
-
-                override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
-                    for (index in menu.size() - 1 downTo 0) {
-                        val item = menu.getItem(index)
-                        if (item.itemId != android.R.id.paste) {
-                            menu.removeItem(item.itemId)
-                        }
-                    }
-                    return true
-                }
-
-                override fun onActionItemClicked(mode: ActionMode, item: android.view.MenuItem): Boolean = false
-
-                override fun onDestroyActionMode(mode: ActionMode) = Unit
-            })
         }
 
         isFocusableInTouchMode = true
